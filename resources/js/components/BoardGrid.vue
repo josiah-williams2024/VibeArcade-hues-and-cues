@@ -15,12 +15,13 @@ const props = defineProps<{
     pending: Coordinate | null;
     occupied: readonly Coordinate[];
     interactive: boolean;
-    frame?: readonly Coordinate[];
+    scoringFrame?: readonly Coordinate[];
+    outerRing?: readonly Coordinate[];
     target?: Coordinate | null;
     badges?: Readonly<Record<string, number>>;
 }>();
 
-const emit = defineEmits<{ select: [Coordinate] }>();
+const emit = defineEmits<{ select: [Coordinate]; hover: [Coordinate] }>();
 
 const board = gameBoard();
 
@@ -42,7 +43,8 @@ const markerAt = computed(() => {
 });
 
 const occupiedSet = computed(() => new Set(props.occupied));
-const frameSet = computed(() => new Set(props.frame ?? []));
+const scoringFrameSet = computed(() => new Set(props.scoringFrame ?? []));
+const outerRingSet = computed(() => new Set(props.outerRing ?? []));
 
 /** A ring that stays visible whatever colour the Swatch underneath is. */
 function ringOn(coordinate: Coordinate): string {
@@ -88,13 +90,18 @@ function ringOn(coordinate: Coordinate): string {
                         interactive && !occupiedSet.has(swatch.coordinate)
                             ? 'cursor-pointer'
                             : 'cursor-default',
-                        frameSet.has(swatch.coordinate)
+                        scoringFrameSet.has(swatch.coordinate)
                             ? 'outline outline-2 outline-black'
+                            : '',
+                        outerRingSet.has(swatch.coordinate)
+                            ? 'outline outline-1 outline-black/40'
                             : '',
                     ]"
                     :style="{ backgroundColor: swatch.hex }"
                     :aria-label="swatch.coordinate"
+                    :title="swatch.coordinate"
                     :aria-pressed="pending === swatch.coordinate"
+                    @mouseenter="emit('hover', swatch.coordinate)"
                     :disabled="
                         !interactive || occupiedSet.has(swatch.coordinate)
                     "
@@ -102,7 +109,7 @@ function ringOn(coordinate: Coordinate): string {
                 >
                     <span
                         v-if="target === swatch.coordinate"
-                        class="absolute inset-0 animate-pulse border-4"
+                        class="absolute inset-0 border-4"
                         :style="{ borderColor: ringOn(swatch.coordinate) }"
                     ></span>
 

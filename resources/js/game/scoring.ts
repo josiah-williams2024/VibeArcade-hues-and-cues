@@ -24,11 +24,8 @@ function stepsApart(first: Coordinate, second: Coordinate): number | null {
     );
 }
 
-/**
- * The Swatches the Scoring Frame covers: the Target and the ring around it,
- * clipped by the edge of the Board.
- */
-export function scoringFrame(target: Coordinate): Coordinate[] {
+/** Every Coordinate exactly this many steps from the Target, clipped by the Board. */
+function ringAround(target: Coordinate, steps: number): Coordinate[] {
     const centre = parseCoordinate(target);
 
     if (!centre) {
@@ -37,10 +34,14 @@ export function scoringFrame(target: Coordinate): Coordinate[] {
 
     const covered: Coordinate[] = [];
 
-    for (let row = centre.rowIndex - 1; row <= centre.rowIndex + 1; row += 1) {
+    for (
+        let row = centre.rowIndex - steps;
+        row <= centre.rowIndex + steps;
+        row += 1
+    ) {
         for (
-            let column = centre.columnIndex - 1;
-            column <= centre.columnIndex + 1;
+            let column = centre.columnIndex - steps;
+            column <= centre.columnIndex + steps;
             column += 1
         ) {
             const onBoard =
@@ -49,13 +50,32 @@ export function scoringFrame(target: Coordinate): Coordinate[] {
                 column >= 0 &&
                 column < COLUMN_COUNT;
 
-            if (onBoard) {
+            const onThisRing =
+                Math.max(
+                    Math.abs(row - centre.rowIndex),
+                    Math.abs(column - centre.columnIndex),
+                ) === steps;
+
+            if (onBoard && (steps === 0 || onThisRing)) {
                 covered.push(coordinateOf(row, column));
             }
         }
     }
 
     return covered;
+}
+
+/**
+ * The Swatches the Scoring Frame covers: the Target and the eight Swatches
+ * touching it, clipped by the edge of the Board.
+ */
+export function scoringFrame(target: Coordinate): Coordinate[] {
+    return [...ringAround(target, 0), ...ringAround(target, 1)].sort();
+}
+
+/** The Swatches just outside the Scoring Frame, where a Marker is worth one. */
+export function outerRing(target: Coordinate): Coordinate[] {
+    return ringAround(target, 2);
 }
 
 /** What a single Marker is worth, given where the Target was. */

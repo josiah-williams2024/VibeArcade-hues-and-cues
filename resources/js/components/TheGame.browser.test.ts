@@ -67,7 +67,9 @@ async function giveCue(cue: string): Promise<string> {
 
     if (choices.length > 0) {
         target = choices[0].getAttribute('aria-label')!.replace('Choose ', '');
-        await page.getByRole('button', { name: `Choose ${target}` }).click();
+        await page
+            .getByRole('button', { name: `Choose ${target}`, exact: true })
+            .click();
     }
 
     await userEvent.fill(page.getByRole('textbox', { name: 'Your cue' }), cue);
@@ -165,7 +167,7 @@ it('reminds the Cue Giver of the Target without letting them change it', async (
     expect(
         page.getByRole('button', { name: /^Choose / }).elements(),
     ).toHaveLength(0);
-    await expect.element(page.getByText('Your colour')).toBeVisible();
+    await expect.element(page.getByText('Your swatch')).toBeVisible();
 });
 
 it('places in the opposite order after the second Cue', async () => {
@@ -178,7 +180,7 @@ it('places in the opposite order after the second Cue', async () => {
     await expect.element(page.getByText('Cal to place')).toBeVisible();
 });
 
-it('reveals the colour, then the Scoring Frame, then the points', async () => {
+it('reveals the Target, then the Scoring Frame, then the points', async () => {
     await setUpPlayers('Ann', 'Bob', 'Cal');
     const target = await giveCue('frog');
     const [first, second, third] = spotsBesides(target, 3);
@@ -190,7 +192,7 @@ it('reveals the colour, then the Scoring Frame, then the points', async () => {
     await placeAt(third);
 
     await expect
-        .element(page.getByText(`The colour was ${target}`))
+        .element(page.getByText(`The target was ${target}`))
         .toBeVisible();
 
     await page.getByRole('button', { name: 'Next' }).click();
@@ -310,3 +312,47 @@ it('keeps a Marker initial legible against the Marker colour', async () => {
     expect(marker.textContent?.trim()).toBe('B');
     expect(look.color).not.toBe(look.backgroundColor);
 });
+
+it('refuses a Swatch that already holds a Marker', async () => {
+    await setUpPlayers('Ann', 'Bob', 'Cal');
+    await giveCue('frog');
+    await placeAt('D10');
+
+    await expect
+        .element(page.getByRole('button', { name: 'D10', exact: true }))
+        .toBeDisabled();
+});
+
+it('lets people abandon a game before anybody has placed', async () => {
+    await setUpPlayers('Ann', 'Bob', 'Cal');
+
+    await page.getByRole('button', { name: 'Abandon game' }).click();
+
+    await expect
+        .element(page.getByRole('button', { name: 'Start game' }))
+        .toBeVisible();
+});
+
+it('shows how many Rounds a game of this size will take', async () => {
+    mountGame();
+
+    for (const [index, name] of ['Ann', 'Bob', 'Cal'].entries()) {
+        await userEvent.fill(
+            page.getByRole('textbox', { name: `Player ${index + 1}` }),
+            name,
+        );
+    }
+
+    await expect.element(page.getByText('3 playing · 6 rounds')).toBeVisible();
+});
+
+it('plays another round robin when the lead is tied', async () => {
+    await setUpPlayers('Ann', 'Bob', 'Cal');
+
+    // Nobody scores, so all three finish level and the game goes round again.
+    for (let round = 0; round < 6; round += 1) {
+        await playRound();
+    }
+
+    await expect.element(page.getByText('Round 7 of 9')).toBeVisible();
+}, 60_000);

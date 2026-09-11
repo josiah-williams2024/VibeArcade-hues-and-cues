@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     type Marker,
     scoreForMarker,
+    outerRing,
     scoreRound,
     scoringFrame,
 } from './scoring';
@@ -78,5 +79,23 @@ describe('the Scoring Frame', () => {
 
     it('is clipped by the edge of the Board', () => {
         expect(scoringFrame('A1')).toEqual(['A1', 'A2', 'B1', 'B2']);
+    });
+});
+
+describe('the Outer Ring', () => {
+    it('covers the sixteen Swatches just outside the Scoring Frame', () => {
+        expect(outerRing('H15')).toHaveLength(16);
+        expect(outerRing('H15')).toContain('F13');
+        expect(outerRing('H15')).toContain('J17');
+    });
+
+    it('leaves out everything the Scoring Frame already covers', () => {
+        scoringFrame('H15').forEach((coordinate) => {
+            expect(outerRing('H15')).not.toContain(coordinate);
+        });
+    });
+
+    it('is clipped by the edge of the Board', () => {
+        expect(outerRing('A1')).toEqual(['A3', 'B3', 'C1', 'C2', 'C3']);
     });
 });

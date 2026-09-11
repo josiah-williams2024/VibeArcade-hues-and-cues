@@ -8,6 +8,13 @@ export const MOST_PLAYERS = 10;
 /** Above this many players, everybody is Cue Giver once instead of twice. */
 const MOST_PLAYERS_FOR_TWO_TURNS = 6;
 
+/** How many Rounds a game of this size takes. */
+export function roundsForPlayers(playerCount: number): number {
+    return playerCount <= MOST_PLAYERS_FOR_TWO_TURNS
+        ? playerCount * 2
+        : playerCount;
+}
+
 export interface Player {
     readonly id: string;
     readonly name: string;
@@ -234,16 +241,21 @@ function endPlacing(game: Game): Game {
     };
 }
 
-function applyRoundScores(game: Game): Game {
+/** What each player earned this Round, before it is added to their Score. */
+export function roundScores(game: Game): Record<string, number> {
     if (game.target === null) {
-        return game;
+        return {};
     }
 
-    const earned = scoreRound({
+    return scoreRound({
         target: game.target,
         cueGiverId: cueGiver(game).id,
         markers: game.markers,
     });
+}
+
+function applyRoundScores(game: Game): Game {
+    const earned = roundScores(game);
 
     return {
         ...game,
