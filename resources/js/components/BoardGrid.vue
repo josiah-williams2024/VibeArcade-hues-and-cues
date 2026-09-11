@@ -1,0 +1,140 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { COLUMN_COUNT, ROW_LETTERS, type Coordinate } from '@/game/board';
+import { gameBoard } from '@/game/game';
+import { readableOn } from '@/game/players';
+
+export interface PlacedMarker {
+    readonly coordinate: Coordinate;
+    readonly initial: string;
+    readonly color: string;
+}
+
+const props = defineProps<{
+    markers: readonly PlacedMarker[];
+    pending: Coordinate | null;
+    occupied: readonly Coordinate[];
+    interactive: boolean;
+    frame?: readonly Coordinate[];
+    target?: Coordinate | null;
+    badges?: Readonly<Record<string, number>>;
+}>();
+
+const emit = defineEmits<{ select: [Coordinate] }>();
+
+const board = gameBoard();
+
+const columnTemplate = {
+    gridTemplateColumns: `repeat(${COLUMN_COUNT}, 2.25rem)`,
+};
+
+const rowLetters = ROW_LETTERS.split('');
+const columnNumbers = Array.from(
+    { length: COLUMN_COUNT },
+    (_, index) => index + 1,
+);
+
+const markerAt = computed(() => {
+    const found = new Map<Coordinate, PlacedMarker>();
+    props.markers.forEach((marker) => found.set(marker.coordinate, marker));
+
+    return found;
+});
+
+const occupiedSet = computed(() => new Set(props.occupied));
+const frameSet = computed(() => new Set(props.frame ?? []));
+
+/** A ring that stays visible whatever colour the Swatch underneath is. */
+function ringOn(coordinate: Coordinate): string {
+    const swatch = board.byCoordinate.get(coordinate);
+
+    return (swatch?.color.lightness ?? 1) > 0.6 ? '#111111' : '#ffffff';
+}
+</script>
+
+<template>
+    <div class="inline-block">
+        <div class="flex">
+            <div class="w-6"></div>
+            <div class="grid gap-px px-px" :style="columnTemplate">
+                <div
+                    v-for="number in columnNumbers"
+                    :key="number"
+                    class="text-center text-[10px] text-neutral-500"
+                >
+                    {{ number }}
+                </div>
+            </div>
+        </div>
+
+        <div class="flex">
+            <div class="grid w-6 gap-px py-px">
+                <div
+                    v-for="letter in rowLetters"
+                    :key="letter"
+                    class="flex h-9 items-center justify-center text-[10px] text-neutral-500"
+                >
+                    {{ letter }}
+                </div>
+            </div>
+
+            <div class="grid gap-px bg-black p-px" :style="columnTemplate">
+                <button
+                    v-for="swatch in board.swatches"
+                    :key="swatch.coordinate"
+                    type="button"
+                    class="relative h-9 w-9"
+                    :class="[
+                        interactive && !occupiedSet.has(swatch.coordinate)
+                            ? 'cursor-pointer'
+                            : 'cursor-default',
+                        frameSet.has(swatch.coordinate)
+                            ? 'outline outline-2 outline-black'
+                            : '',
+                    ]"
+                    :style="{ backgroundColor: swatch.hex }"
+                    :aria-label="swatch.coordinate"
+                    :aria-pressed="pending === swatch.coordinate"
+                    :disabled="
+                        !interactive || occupiedSet.has(swatch.coordinate)
+                    "
+                    @click="emit('select', swatch.coordinate)"
+                >
+                    <span
+                        v-if="target === swatch.coordinate"
+                        class="absolute inset-0 animate-pulse border-4"
+                        :style="{ borderColor: ringOn(swatch.coordinate) }"
+                    ></span>
+
+                    <span
+                        v-if="markerAt.get(swatch.coordinate)"
+                        class="absolute inset-1 flex items-center justify-center rounded-full border-2 text-[10px] font-bold"
+                        :style="{
+                            backgroundColor: markerAt.get(swatch.coordinate)!
+                                .color,
+                            borderColor: ringOn(swatch.coordinate),
+                            color: readableOn(
+                                markerAt.get(swatch.coordinate)!.color,
+                            ),
+                        }"
+                    >
+                        {{ markerAt.get(swatch.coordinate)!.initial }}
+                    </span>
+
+                    <span
+                        v-else-if="pending === swatch.coordinate"
+                        class="absolute inset-1 rounded-full border-2 border-dashed"
+                        :style="{ borderColor: ringOn(swatch.coordinate) }"
+                    ></span>
+
+                    <span
+                        v-if="badges?.[swatch.coordinate] !== undefined"
+                        class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-black text-[9px] font-bold text-white"
+                    >
+                        {{ badges[swatch.coordinate] }}
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+</template>

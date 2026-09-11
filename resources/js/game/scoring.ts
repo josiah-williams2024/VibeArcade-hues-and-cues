@@ -1,4 +1,10 @@
-import { type Coordinate, parseCoordinate } from './board';
+import {
+    COLUMN_COUNT,
+    ROW_COUNT,
+    type Coordinate,
+    coordinateOf,
+    parseCoordinate,
+} from './board';
 
 /**
  * How many Swatches apart two Coordinates are, counting a diagonal step as one
@@ -16,6 +22,40 @@ function stepsApart(first: Coordinate, second: Coordinate): number | null {
         Math.abs(from.rowIndex - to.rowIndex),
         Math.abs(from.columnIndex - to.columnIndex),
     );
+}
+
+/**
+ * The Swatches the Scoring Frame covers: the Target and the ring around it,
+ * clipped by the edge of the Board.
+ */
+export function scoringFrame(target: Coordinate): Coordinate[] {
+    const centre = parseCoordinate(target);
+
+    if (!centre) {
+        return [];
+    }
+
+    const covered: Coordinate[] = [];
+
+    for (let row = centre.rowIndex - 1; row <= centre.rowIndex + 1; row += 1) {
+        for (
+            let column = centre.columnIndex - 1;
+            column <= centre.columnIndex + 1;
+            column += 1
+        ) {
+            const onBoard =
+                row >= 0 &&
+                row < ROW_COUNT &&
+                column >= 0 &&
+                column < COLUMN_COUNT;
+
+            if (onBoard) {
+                covered.push(coordinateOf(row, column));
+            }
+        }
+    }
+
+    return covered;
 }
 
 /** What a single Marker is worth, given where the Target was. */

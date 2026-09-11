@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { type Marker, scoreForMarker, scoreRound } from './scoring';
+import {
+    type Marker,
+    scoreForMarker,
+    scoreRound,
+    scoringFrame,
+} from './scoring';
 
 describe('what a Marker is worth', () => {
     it('scores three for a Marker on the Target', () => {
@@ -60,5 +65,18 @@ describe('scoring a whole Round', () => {
         });
 
         expect(scores.ann).toBe(0);
+    });
+});
+
+describe('the Scoring Frame', () => {
+    it('covers the Target and the eight Swatches around it', () => {
+        expect(scoringFrame('H15')).toHaveLength(9);
+        expect(scoringFrame('H15')).toContain('H15');
+        expect(scoringFrame('H15')).toContain('G14');
+        expect(scoringFrame('H15')).toContain('I16');
+    });
+
+    it('is clipped by the edge of the Board', () => {
+        expect(scoringFrame('A1')).toEqual(['A1', 'A2', 'B1', 'B2']);
     });
 });

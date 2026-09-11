@@ -29,10 +29,15 @@ export interface GameDependencies {
 
 let sharedBoard: Board | null = null;
 
-function defaultDependencies(): GameDependencies {
+/** The one Board every game is played on. */
+export function gameBoard(): Board {
     sharedBoard ??= generateBoard();
 
-    return { board: sharedBoard, random: Math.random };
+    return sharedBoard;
+}
+
+function defaultDependencies(): GameDependencies {
+    return { board: gameBoard(), random: Math.random };
 }
 
 export interface Game {
