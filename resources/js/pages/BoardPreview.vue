@@ -95,11 +95,11 @@ function isLight(swatch: Swatch): boolean {
         <div class="inline-block">
             <div class="flex">
                 <div class="w-6"></div>
-                <div class="grid gap-px px-px" :style="columnTemplate">
+                <div class="grid gap-1 px-1" :style="columnTemplate">
                     <div
                         v-for="number in columnNumbers"
                         :key="number"
-                        class="text-center text-[10px] text-neutral-500"
+                        class="text-center text-[10px] font-semibold text-neutral-300"
                     >
                         {{ number }}
                     </div>
@@ -107,17 +107,17 @@ function isLight(swatch: Swatch): boolean {
             </div>
 
             <div class="flex">
-                <div class="grid w-6 gap-px py-px">
+                <div class="grid w-6 gap-1 py-1">
                     <div
                         v-for="letter in rowLetters"
                         :key="letter"
-                        class="flex h-9 items-center justify-center text-[10px] text-neutral-500"
+                        class="flex h-9 items-center justify-center text-[10px] font-semibold text-neutral-300"
                     >
                         {{ letter }}
                     </div>
                 </div>
 
-                <div class="grid gap-px bg-black p-px" :style="columnTemplate">
+                <div class="grid gap-1 bg-black p-1" :style="columnTemplate">
                     <button
                         v-for="swatch in board.swatches"
                         :key="swatch.coordinate"

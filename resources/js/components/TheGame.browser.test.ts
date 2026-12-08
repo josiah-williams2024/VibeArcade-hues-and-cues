@@ -59,6 +59,16 @@ it('keeps the Swatches hidden until the Cue Giver passes the gate', async () => 
     ).toHaveLength(4);
 });
 
+it('shows the Board while the Cue Giver prepares a Cue', async () => {
+    await setUpPlayers('Ann', 'Bob', 'Cal');
+    await page.getByRole('button', { name: "I'm Ann" }).click();
+
+    await expect.element(page.getByText('Ann’s private view')).toBeVisible();
+    expect(
+        page.getByRole('button', { name: /^[A-P]\d+$/ }).elements(),
+    ).toHaveLength(480);
+});
+
 async function giveCue(cue: string): Promise<string> {
     await page.getByRole('button', { name: /^I'm / }).click();
 

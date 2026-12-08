@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { isDisplayable, perceptualDistance } from './color';
 import {
     COLUMN_COUNT,
+    DEFAULT_BOARD_PARAMETERS,
     ROW_COUNT,
     SWATCH_COUNT,
     coordinateOf,
@@ -107,6 +108,28 @@ describe('the colours on the Board', () => {
         const border = swatchAt(board, 'A16')!;
 
         expect(border.color.lightness).toBeLessThan(centre.color.lightness);
+    });
+
+    it('keeps the yellow edge bright like the retail board', () => {
+        const yellowEdge = swatchAt(board, 'I1')!;
+        const redEdge = swatchAt(board, 'A1')!;
+        const greenEdge = swatchAt(board, 'P1')!;
+
+        expect(yellowEdge.color.lightness).toBeGreaterThan(
+            redEdge.color.lightness + 0.1,
+        );
+        expect(yellowEdge.color.lightness).toBeGreaterThan(
+            greenEdge.color.lightness + 0.05,
+        );
+    });
+
+    it('uses the selected bright-centre saturated-edge tuning', () => {
+        expect(DEFAULT_BOARD_PARAMETERS).toMatchObject({
+            centreLightness: 0.96,
+            borderDarkening: 0.72,
+            borderChromaFraction: 1,
+            chromaCurve: 0.68,
+        });
     });
 
     it('puts a different hue family in each corner', () => {

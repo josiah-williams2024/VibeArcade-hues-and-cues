@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import BoardGrid, { type PlacedMarker } from './BoardGrid.vue';
-import { type Coordinate, swatchAt } from '@/game/board';
+import CueDesk from './CueDesk.vue';
+import { type Coordinate } from '@/game/board';
 import { colorForPlayer, initialOf } from '@/game/players';
 import { outerRing, scoreForMarker, scoringFrame } from '@/game/scoring';
 import { forgetGame, loadGame, saveGame } from '@/game/storage';
@@ -13,7 +14,6 @@ import {
     commitMarker,
     cueGiver,
     currentGuesser,
-    gameBoard,
     passGate,
     advanceReveal,
     placeMarker,
@@ -24,8 +24,6 @@ import {
     submitCue,
     winner,
 } from '@/game/game';
-
-const board = gameBoard();
 
 const names = ref<string[]>(['', '', '']);
 const game = ref<Game | null>(loadGame());
@@ -133,10 +131,6 @@ function removePlayer(index: number): void {
 
 function begin(): void {
     game.value = startGame(enteredNames.value);
-}
-
-function hexOf(coordinate: string): string {
-    return swatchAt(board, coordinate)?.hex ?? '#000000';
 }
 
 function openGate(): void {
@@ -286,66 +280,18 @@ function again(): void {
             </button>
         </section>
 
-        <section v-else-if="phase?.name === 'cue'" class="flex flex-col gap-6">
-            <h2 class="text-xl font-medium">
-                {{ currentCueGiver?.name }},
-                {{
-                    phase.cueNumber === 1
-                        ? 'choose a swatch and cue it'
-                        : 'give your second cue'
-                }}
-            </h2>
-
-            <ul v-if="phase.cueNumber === 1" class="flex gap-4">
-                <li v-for="coordinate in game.card" :key="coordinate">
-                    <button
-                        type="button"
-                        class="h-24 w-24 rounded border-4"
-                        :class="
-                            game.target === coordinate
-                                ? 'border-white'
-                                : 'border-transparent'
-                        "
-                        :style="{ backgroundColor: hexOf(coordinate) }"
-                        :aria-label="`Choose ${coordinate}`"
-                        @click="pickTarget(coordinate)"
-                    ></button>
-                    <p class="mt-1 text-center text-xs text-neutral-400">
-                        {{ coordinate }}
-                    </p>
-                </li>
-            </ul>
-
-            <div v-else class="flex items-center gap-4">
-                <span
-                    class="h-24 w-24 rounded border-4 border-white"
-                    :style="{ backgroundColor: hexOf(game.target!) }"
-                ></span>
-                <div>
-                    <p class="text-sm text-neutral-400">Your swatch</p>
-                    <p class="text-lg">{{ game.target }}</p>
-                    <p class="mt-2 text-sm text-neutral-400">
-                        First cue: {{ game.cues[0] }}
-                    </p>
-                </div>
-            </div>
-
-            <form class="flex gap-3" @submit.prevent="giveCue">
-                <input
-                    v-model="cueText"
-                    type="text"
-                    aria-label="Your cue"
-                    class="w-64 rounded bg-neutral-800 px-3 py-2"
-                />
-                <button
-                    type="submit"
-                    class="rounded bg-emerald-600 px-4 py-2 disabled:opacity-40"
-                    :disabled="game.target === null || cueText.trim() === ''"
-                >
-                    Give cue
-                </button>
-            </form>
-        </section>
+        <CueDesk
+            v-else-if="phase?.name === 'cue'"
+            :cue-giver-name="currentCueGiver!.name"
+            :cue-number="phase.cueNumber"
+            :card="game.card"
+            :target="game.target"
+            :first-cue="game.cues[0]"
+            :cue-text="cueText"
+            @choose-target="pickTarget"
+            @update-cue="cueText = $event"
+            @submit-cue="giveCue"
+        />
 
         <section
             v-if="game !== null && phase?.name === 'placing'"

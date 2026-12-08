@@ -57,6 +57,12 @@ export interface BoardParameters {
      * every border hue at its most colourful.
      */
     readonly borderDarkening: number;
+    /** Local lifts applied to the border-lightness fraction around a hue. */
+    readonly borderLightnessLifts: readonly {
+        readonly hue: number;
+        readonly amount: number;
+        readonly spread: number;
+    }[];
     /** How much of the chroma the screen can show the border uses, 0 to 1. */
     readonly borderChromaFraction: number;
     /** Below 1 pushes chroma up early, so the middle is not washed out. */
@@ -67,11 +73,37 @@ export const DEFAULT_BOARD_PARAMETERS: BoardParameters = {
     centreRow: 8,
     centreColumn: 15,
     hueOffset: 38,
-    centreLightness: 0.9,
-    borderDarkening: 0.8,
-    borderChromaFraction: 0.9,
-    chromaCurve: 0.8,
+    centreLightness: 0.96,
+    borderDarkening: 0.72,
+    borderLightnessLifts: [
+        { hue: 90, amount: 0.24, spread: 20 },
+        { hue: 180, amount: 0.08, spread: 45 },
+    ],
+    borderChromaFraction: 1,
+    chromaCurve: 0.68,
 };
+
+function angularDistance(first: number, second: number): number {
+    const difference = Math.abs(first - second) % 360;
+
+    return Math.min(difference, 360 - difference);
+}
+
+function borderLightnessFraction(
+    hue: number,
+    parameters: BoardParameters,
+): number {
+    return parameters.borderLightnessLifts.reduce(
+        (fraction, lift) =>
+            fraction +
+            lift.amount *
+                Math.exp(
+                    -Math.pow(angularDistance(hue, lift.hue), 2) /
+                        (2 * Math.pow(lift.spread, 2)),
+                ),
+        parameters.borderDarkening,
+    );
+}
 
 export function coordinateOf(
     rowIndex: number,
@@ -160,7 +192,7 @@ function colorAt(
         (((parameters.hueOffset - 360 * wayAroundBorder) % 360) + 360) % 360;
 
     const borderLightness =
-        mostColourfulLightness(hue) * parameters.borderDarkening;
+        mostColourfulLightness(hue) * borderLightnessFraction(hue, parameters);
 
     const lightness =
         parameters.centreLightness +

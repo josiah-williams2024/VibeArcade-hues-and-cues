@@ -19,15 +19,16 @@ const props = defineProps<{
     outerRing?: readonly Coordinate[];
     target?: Coordinate | null;
     badges?: Readonly<Record<string, number>>;
+    compact?: boolean;
 }>();
 
 const emit = defineEmits<{ select: [Coordinate]; hover: [Coordinate] }>();
 
 const board = gameBoard();
 
-const columnTemplate = {
-    gridTemplateColumns: `repeat(${COLUMN_COUNT}, 2.25rem)`,
-};
+const columnTemplate = computed(() => ({
+    gridTemplateColumns: `repeat(${COLUMN_COUNT}, ${props.compact ? '1.75rem' : '2.25rem'})`,
+}));
 
 const rowLetters = ROW_LETTERS.split('');
 const columnNumbers = Array.from(
@@ -58,11 +59,15 @@ function ringOn(coordinate: Coordinate): string {
     <div class="inline-block">
         <div class="flex">
             <div class="w-6"></div>
-            <div class="grid gap-px px-px" :style="columnTemplate">
+            <div
+                class="grid"
+                :class="compact ? 'gap-px px-px' : 'gap-1 px-1'"
+                :style="columnTemplate"
+            >
                 <div
                     v-for="number in columnNumbers"
                     :key="number"
-                    class="text-center text-[10px] text-neutral-500"
+                    class="text-center text-[10px] font-semibold text-neutral-300"
                 >
                     {{ number }}
                 </div>
@@ -70,23 +75,32 @@ function ringOn(coordinate: Coordinate): string {
         </div>
 
         <div class="flex">
-            <div class="grid w-6 gap-px py-px">
+            <div
+                class="grid w-6"
+                :class="compact ? 'gap-px py-px' : 'gap-1 py-1'"
+            >
                 <div
                     v-for="letter in rowLetters"
                     :key="letter"
-                    class="flex h-9 items-center justify-center text-[10px] text-neutral-500"
+                    class="flex items-center justify-center text-[10px] font-semibold text-neutral-300"
+                    :class="compact ? 'h-7' : 'h-9'"
                 >
                     {{ letter }}
                 </div>
             </div>
 
-            <div class="grid gap-px bg-black p-px" :style="columnTemplate">
+            <div
+                class="grid bg-black"
+                :class="compact ? 'gap-px p-px' : 'gap-1 p-1'"
+                :style="columnTemplate"
+            >
                 <button
                     v-for="swatch in board.swatches"
                     :key="swatch.coordinate"
                     type="button"
-                    class="relative h-9 w-9"
+                    class="relative"
                     :class="[
+                        compact ? 'h-7 w-7' : 'h-9 w-9',
                         interactive && !occupiedSet.has(swatch.coordinate)
                             ? 'cursor-pointer'
                             : 'cursor-default',
