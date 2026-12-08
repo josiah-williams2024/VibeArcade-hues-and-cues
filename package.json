@@ -4,6 +4,9 @@
     "type": "module",
     "scripts": {
         "build": "vp build",
+        "build:static": "vite build --config vite.standalone.config.ts",
+        "dev:static": "vite --config vite.standalone.config.ts",
+        "preview:static": "vite preview --config vite.standalone.config.ts",
         "build:ssr": "vp build && vp build --ssr",
         "dev": "vp dev",
         "check": "vp check",

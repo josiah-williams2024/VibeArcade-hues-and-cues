@@ -71,6 +71,7 @@ export default defineConfig({
         ignorePatterns: [
             'vendor/**',
             'node_modules/**',
+            'dist-static/**',
             'public/**',
             'bootstrap/ssr/**',
             'tailwind.config.js',
