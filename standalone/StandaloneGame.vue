@@ -11,6 +11,7 @@ const configured = Boolean(url && key?.startsWith('sb_publishable_'));
 const status = ref<'connecting' | 'connected' | 'error'>('connecting');
 const roomClient = shallowRef<SupabaseClient<any, any, any, any, any>>();
 const playerId = ref('');
+const local = ref(false);
 const invite = new URLSearchParams(window.location.search).get('room') ?? '';
 
 async function connectGuest(): Promise<void> {
@@ -38,11 +39,13 @@ onMounted(() => void connectGuest());
 </script>
 
 <template>
+    <TheGame v-if="local" />
     <OnlineRoom
-        v-if="roomClient"
+        v-else-if="roomClient"
         :client="roomClient"
         :player-id="playerId"
         :invite="invite"
+        @local="local = true"
     />
     <section
         v-else-if="configured"

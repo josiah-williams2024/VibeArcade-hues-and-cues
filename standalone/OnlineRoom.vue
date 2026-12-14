@@ -34,6 +34,7 @@ const props = defineProps<{
     playerId: string;
     invite: string;
 }>();
+const emit = defineEmits<{ local: [] }>();
 
 const playerName = ref('');
 const inviteToken = ref(props.invite);
@@ -315,6 +316,14 @@ onUnmounted(() => {
                     Create a room or join your friends with an invite.
                 </p>
             </div>
+            <button
+                v-if="!invite"
+                type="button"
+                class="rounded-xl border border-white/20 bg-white/10 px-5 py-3 font-bold hover:bg-white/15"
+                @click="emit('local')"
+            >
+                Host locally
+            </button>
             <label class="grid gap-2 font-medium"
                 >Your name
                 <input
