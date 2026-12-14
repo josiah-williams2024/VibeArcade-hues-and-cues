@@ -1,5 +1,5 @@
 import { createApp } from 'vue';
 import '../resources/css/app.css';
-import TheGame from '../resources/js/components/TheGame.vue';
+import StandaloneGame from './StandaloneGame.vue';
 
-createApp(TheGame).mount('#app');
+createApp(StandaloneGame).mount('#app');

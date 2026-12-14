@@ -25,8 +25,22 @@ import {
     winner,
 } from '@/game/game';
 
+type RoomAction =
+    | { kind: 'open-gate' }
+    | { kind: 'choose-target'; value: Coordinate }
+    | { kind: 'give-cue'; value: string }
+    | { kind: 'place-marker'; value: Coordinate }
+    | { kind: 'commit-marker' }
+    | { kind: 'advance-reveal' }
+    | { kind: 'play-again' };
+
+const props = defineProps<{
+    room?: { game: Game; playerId: string; host: boolean };
+}>();
+const emit = defineEmits<{ action: [action: RoomAction] }>();
 const names = ref<string[]>(['', '', '']);
-const game = ref<Game | null>(loadGame());
+const localGame = ref<Game | null>(loadGame());
+const game = computed(() => props.room?.game ?? localGame.value);
 const cueText = ref('');
 
 const enteredNames = computed(() =>
@@ -103,7 +117,7 @@ const badges = computed<Record<string, number>>(() => {
 });
 
 watch(
-    game,
+    localGame,
     (current) => {
         if (current === null) {
             forgetGame();
@@ -115,7 +129,7 @@ watch(
 );
 
 function abandon(): void {
-    game.value = null;
+    localGame.value = null;
     names.value = ['', '', ''];
 }
 
@@ -130,37 +144,72 @@ function removePlayer(index: number): void {
 }
 
 function begin(): void {
-    game.value = startGame(enteredNames.value);
+    localGame.value = startGame(enteredNames.value);
 }
 
 function openGate(): void {
-    game.value = passGate(game.value!);
+    if (props.room) {
+        emit('action', { kind: 'open-gate' });
+    } else {
+        localGame.value = passGate(game.value!);
+    }
 }
 
 function pickTarget(coordinate: string): void {
-    game.value = chooseTarget(game.value!, coordinate);
+    if (props.room) {
+        emit('action', { kind: 'choose-target', value: coordinate });
+    } else {
+        localGame.value = chooseTarget(game.value!, coordinate);
+    }
 }
 
 function giveCue(): void {
-    game.value = submitCue(game.value!, cueText.value.trim());
+    if (props.room) {
+        emit('action', { kind: 'give-cue', value: cueText.value.trim() });
+    } else {
+        localGame.value = submitCue(game.value!, cueText.value.trim());
+    }
     cueText.value = '';
 }
 
 function point(coordinate: Coordinate): void {
-    game.value = placeMarker(game.value!, coordinate);
+    if (props.room) {
+        emit('action', { kind: 'place-marker', value: coordinate });
+    } else {
+        localGame.value = placeMarker(game.value!, coordinate);
+    }
 }
 
 function done(): void {
-    game.value = commitMarker(game.value!);
+    if (props.room) {
+        emit('action', { kind: 'commit-marker' });
+    } else {
+        localGame.value = commitMarker(game.value!);
+    }
 }
 
 function nextRevealStep(): void {
-    game.value = advanceReveal(game.value!);
+    if (props.room) {
+        emit('action', { kind: 'advance-reveal' });
+    } else {
+        localGame.value = advanceReveal(game.value!);
+    }
 }
 
 function again(): void {
-    game.value = playAgain(game.value!);
+    if (props.room) {
+        emit('action', { kind: 'play-again' });
+    } else {
+        localGame.value = playAgain(game.value!);
+    }
 }
+
+const isCueGiver = computed(
+    () => !props.room || currentCueGiver.value?.id === props.room.playerId,
+);
+const isGuesser = computed(
+    () => !props.room || guesser.value?.id === props.room.playerId,
+);
 </script>
 
 <template>
@@ -190,6 +239,7 @@ function again(): void {
                 </li>
             </ul>
             <button
+                v-if="!room"
                 type="button"
                 class="rounded bg-neutral-800 px-3 py-1 text-sm text-neutral-400"
                 @click="abandon"
@@ -214,7 +264,7 @@ function again(): void {
             </details>
         </aside>
 
-        <section v-if="game === null">
+        <section v-if="game === null && !room">
             <h1 class="mb-6 text-2xl font-medium">Hues and Cues</h1>
 
             <ol class="mb-4 flex flex-col gap-2">
@@ -264,7 +314,7 @@ function again(): void {
         </section>
 
         <section
-            v-else-if="phase?.name === 'gate'"
+            v-else-if="phase?.name === 'gate' && isCueGiver"
             class="flex min-h-[80vh] flex-col items-center justify-center gap-4 text-center"
         >
             <h2 class="text-3xl font-medium">
@@ -281,17 +331,38 @@ function again(): void {
         </section>
 
         <CueDesk
-            v-else-if="phase?.name === 'cue'"
+            v-else-if="phase?.name === 'cue' && isCueGiver"
             :cue-giver-name="currentCueGiver!.name"
             :cue-number="phase.cueNumber"
-            :card="game.card"
-            :target="game.target"
-            :first-cue="game.cues[0]"
+            :card="game!.card"
+            :target="game!.target"
+            :first-cue="game!.cues[0]"
             :cue-text="cueText"
             @choose-target="pickTarget"
             @update-cue="cueText = $event"
             @submit-cue="giveCue"
         />
+
+        <section
+            v-if="
+                room &&
+                !isCueGiver &&
+                (phase?.name === 'gate' || phase?.name === 'cue')
+            "
+            class="flex min-h-[70vh] flex-col items-center justify-center gap-3 text-center"
+        >
+            <div
+                class="grid size-16 animate-pulse place-items-center rounded-full bg-fuchsia-500/20 text-3xl"
+            >
+                ◉
+            </div>
+            <h2 class="text-2xl font-medium">
+                {{ currentCueGiver?.name }} is choosing a hue
+            </h2>
+            <p class="text-neutral-400">
+                The target stays hidden until reveal.
+            </p>
+        </section>
 
         <section
             v-if="game !== null && phase?.name === 'placing'"
@@ -319,12 +390,12 @@ function again(): void {
                 :markers="placedMarkers"
                 :pending="game.pendingMarker"
                 :occupied="occupied"
-                :interactive="true"
+                :interactive="isGuesser"
                 @select="point"
                 @hover="hovered = $event"
             />
 
-            <div>
+            <div v-if="isGuesser">
                 <button
                     type="button"
                     class="rounded bg-emerald-600 px-4 py-2 disabled:opacity-40"
@@ -367,7 +438,7 @@ function again(): void {
                 </li>
             </ul>
 
-            <div>
+            <div v-if="!room || room.host">
                 <button
                     type="button"
                     class="rounded bg-emerald-600 px-4 py-2"
@@ -392,6 +463,7 @@ function again(): void {
 
             <div class="flex gap-3">
                 <button
+                    v-if="!room || room.host"
                     type="button"
                     class="rounded bg-emerald-600 px-4 py-2"
                     @click="again"
@@ -399,6 +471,7 @@ function again(): void {
                     Play again
                 </button>
                 <button
+                    v-if="!room"
                     type="button"
                     class="rounded bg-neutral-700 px-4 py-2"
                     @click="abandon"
