@@ -92,7 +92,11 @@ describe('giving the first Cue', () => {
     it('refuses a Target that was not on the card', () => {
         const game = passGate(startGame(['Ann', 'Bob', 'Cal']));
 
-        expect(() => chooseTarget(game, 'A1')).toThrow();
+        const unavailable = ['A1', 'A2', 'A3', 'A4', 'A5'].find(
+            (coordinate) => !game.card.includes(coordinate),
+        )!;
+
+        expect(() => chooseTarget(game, unavailable)).toThrow();
     });
 });
 
