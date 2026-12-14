@@ -101,7 +101,7 @@ as $$
         join hues_private.rooms r on r.id = me.room_id
         where me.user_id = auth.uid() and (
             (topic = 'hues:' || r.id || ':state:' || me.user_id and not sending)
-            or (sending and r.host_id = me.user_id and exists (
+            or (r.host_id = me.user_id and exists (
                 select 1 from hues_private.members recipient
                 where recipient.room_id = r.id
                   and topic = 'hues:' || r.id || ':state:' || recipient.user_id
